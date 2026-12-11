@@ -128,6 +128,13 @@ const assert = require("node:assert/strict");
       await p.click("#reset");
       assert.equal(await p.locator("#audit").isVisible(), false);
     }
+    await p.goto(pathToFileURL("runs/app/demo/review.html").href);
+    assert.match(await text("#title"), /Учебная сверка/);
+    assert.match(await text("#period"), /3 заявки/);
+    assert.match(await text("#verdict"), /расхождений 4/);
+    await p.click("#explain");
+    assert.equal(await p.locator("#diff tr").count(), 4);
+    await p.click("#close");
     await p.goto(pathToFileURL("runs/app/docs/Pilot.html").href);
     const setRun = async (id, day) => {
       await p.setInputFiles(id, "runs/day-" + day + "/manifest.json");

@@ -155,6 +155,14 @@ function acceptance() {
       $("content").querySelector("p").textContent += " Показаны первые 200.";
   };
 }
+function caseName(item) {
+  if (item.kind !== "orders") return item.name;
+  const n = item.counts.windows;
+  const end = { one: "заявка", few: "заявки", many: "заявок", other: "заявок" }[
+    new Intl.PluralRules("ru").select(n)
+  ];
+  return item.ccy + " · " + n + " " + end;
+}
 function show() {
   acceptance();
   const g = data.groups[group],
@@ -176,7 +184,7 @@ function show() {
     )
     .join("");
   $("variant").innerHTML = g.cases
-    .map((s, i) => '<option value="' + i + '">' + s.name + "</option>")
+    .map((s, i) => '<option value="' + i + '">' + caseName(s) + "</option>")
     .join("");
   $("variant").value = index;
   for (const [id, m] of [
@@ -186,16 +194,23 @@ function show() {
     $(id).classList.toggle("on", m === mode);
     $(id).setAttribute("aria-pressed", mode === m);
   }
-  $("title").textContent = c.label;
+  const sample =
+    data.acceptance &&
+    [
+      "b9c06a82d9a608b40a26e1ab9aaa092c6614dbef1869575b9c0a02b73908f700",
+      "45fe1bf6f10d1306023b27708513910889b911074e9efcf94ba4d39835bdc835",
+      "f8373a52c249e82acd6cf1a2d18c6ffba6b350ddb8f8a62700c40f8a86f877fd",
+    ].includes(data.input_hashes.orders);
+  $("title").textContent = sample ? "Учебная сверка" : c.label;
   $("type").textContent = o
-    ? data.source === "statement"
+    ? data.source === "statement" && !sample
       ? "Локальная сверка"
       : "Синтетический журнал"
     : "Историческая симуляция";
   $("period").textContent =
     c.period +
     "   ·   " +
-    c.name +
+    caseName(c) +
     "   ·   " +
     (mode === "base" ? "Базовые расходы" : "Расходы ×2");
   $("reset").hidden = data === initial;
@@ -392,7 +407,7 @@ function table() {
         q = s.counts;
       let cells = o
         ? [
-            s.name,
+            caseName(s),
             q.windows,
             q.skipped,
             q.open,
