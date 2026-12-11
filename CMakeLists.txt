@@ -1,0 +1,20 @@
+cmake_minimum_required(VERSION 3.20)
+project(execution_atlas VERSION 0.1.0 LANGUAGES CXX)
+include(FetchContent)
+set(OLV_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(OLV_BUILD_BENCH OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(olv
+    GIT_REPOSITORY https://github.com/Warlordg9/moex-orderlog-audit.git
+    GIT_TAG d80d7fc7fc31ab4837fb5aa79f4377cb7105af38)
+FetchContent_MakeAvailable(olv)
+add_executable(atlas_book cpp/atlas_book.cpp)
+target_compile_features(atlas_book PRIVATE cxx_std_20)
+set_target_properties(atlas_book PROPERTIES CXX_EXTENSIONS OFF)
+target_compile_options(atlas_book PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(atlas_book PRIVATE olv_core)
+include(CTest)
+if(BUILD_TESTING)
+    find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME asof COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/book_test.py $<TARGET_FILE:atlas_book>)
+endif()

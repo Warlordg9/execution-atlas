@@ -1,0 +1,33 @@
+<!doctype html><html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Execution Atlas · Анализ исполнения</title>
+<style>/*STYLE*/</style></head>
+<body>
+<header><div class="wrap top">
+<div class="brand"><svg viewBox="0 0 42 36" width="39" height="36" aria-hidden="true"><path fill="#65e8c7" d="M1 29 18 2h7L8 29z"/><path fill="#c7f7e9" d="M12 29 26 7l4 6-10 16z"/><path fill="#65e8c7" d="M24 29l8-13 8 13z"/></svg>Execution Atlas</div>
+<nav id="markets" aria-label="Источник"></nav>
+<div class="actions"><button id="info" aria-label="Методика">Методика</button><button id="upload">↑ &nbsp; Сверить CSV</button></div>
+</div></header>
+<main class="wrap">
+<div class="row heading"><div><div class="tag" id="type"></div><h1 id="title"></h1><p id="period" class="gray"></p></div>
+<div class="filters"><select id="variant" aria-label="Сценарий"></select><div class="switch"><button id="base">База</button><button id="double">Расходы ×2</button></div></div></div>
+<div class="row warning" id="note"></div>
+<div class="cards" id="metrics"></div>
+<div class="layout"><section><div class="row"><h2 id="chartTitle"></h2><span class="unit currency"></span></div>
+<div class="legend" id="legend"></div>
+<div class="chart"><svg id="plot" role="img" aria-label="Накопленная сумма по наблюдениям"></svg><div id="tip" hidden></div></div>
+<div class="row bottom"><span class="gray" id="axislabel"></span><button id="inspect">Разобрать строку →</button></div>
+</section>
+<section class="bridge"><div class="row"><h2>Из чего сложились затраты</h2><span class="unit currency"></span></div>
+<p class="gray">Минус означает улучшение цены</p>
+<div id="items"></div><div class="row bottom"><b>Всего</b><strong id="allcost"></strong></div></section></div>
+<div class="row subhead"><div class="tabs"><button class="on" data-tab="compare">Сравнение</button><button data-tab="events">Журнал</button><button data-tab="agents" id="agents" hidden>Агенты</button><button data-tab="gaps" id="gaps"></button></div>
+<div class="export"><button id="json">↓ JSON</button><button id="print">Печать / PDF</button></div></div>
+<section class="table"><div id="caption"></div><div class="scroll"><table><thead id="head"></thead><tbody id="body"></tbody></table></div></section>
+<p id="source"></p>
+<footer class="row"><span>EXECUTION ATLAS &nbsp; / &nbsp; 0.1</span><button id="reset" hidden>Вернуть демонстрацию</button><a href="https://github.com/Warlordg9/execution-atlas" target="_blank" rel="noreferrer">Код и воспроизведение ↗</a></footer>
+</main>
+<dialog id="modal"><div class="row"><h2 id="topic"></h2><button id="close" aria-label="Закрыть">×</button></div><div id="content"></div></dialog>
+<script>const initial=/*REPORT*/null;const local=/*LOCAL*/false;</script>
+<script>/*SCRIPT*/</script></body></html>
