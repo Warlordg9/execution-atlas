@@ -86,7 +86,8 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - run: python -m pip install --only-binary=:all: --no-deps --require-hashes -r deploy/requirements.txt
+      - run: |
+          python -m pip install --only-binary=:all: --no-deps --require-hashes -r deploy/requirements.txt
       - run: python scripts/qualify.py --requests 500 | tee qualification.json
         shell: bash
       - run: |
