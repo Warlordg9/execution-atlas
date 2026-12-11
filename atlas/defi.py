@@ -43,6 +43,17 @@ def run_defi(root, pools):
         k: units(sum(r["excess"]["base"][k] for r in history))
         for k in ("ridge", "delay", "lp_signal", "risk", "fixed", "ucb", "thompson")
     }
+    stats["decisions"] = [
+        dict(
+            day=utc(r["signal"])[:10],
+            ridge=None if r["score"] is None else round(r["score"], 6),
+            actions={
+                k: [winner, round(scores[winner], 6), units(r["excess"]["base"][k])]
+                for k, (winner, scores) in r["decisions"].items()
+            },
+        )
+        for r in history
+    ]
     cases = []
     for hours, pool in [(1, False), (3, False), (1, True)]:
         rows = []

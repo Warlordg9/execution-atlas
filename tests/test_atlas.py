@@ -111,6 +111,13 @@ class Accounting(unittest.TestCase):
         verify()
         d = demo()
         self.assertEqual(d["moex"]["events"], 2511217)
+        decisions = d["defi"]["decisions"]
+        self.assertEqual(len(decisions), 89)
+        self.assertEqual(sum(len(x["actions"]) for x in decisions), 356)
+        self.assertEqual(sum((x["ridge"] or 0) > 0 for x in decisions), 15)
+        for k in ("fixed", "ucb", "thompson", "risk"):
+            diff = sum(x["actions"][k][2] for x in decisions) - d["defi"]["routes"][k]
+            self.assertLessEqual(abs(diff), 45)
         m, e, _ = d["groups"]
         for c in m["cases"]:
             k = c["counts"]

@@ -235,9 +235,51 @@ function show() {
       : g.name === "MOEX"
         ? "Окна независимы. Остатки позиций в следующий эксперимент не переносятся."
         : "Всего 15 входов. 44 из 89 окон участвовали в выборе гипотезы.");
+  $("agents").hidden = g.name !== "DeFi";
+  $("gaps").hidden = g.name === "DeFi";
   $("gaps").textContent = "Исключения · " + gaps;
   table();
   draw();
+}
+const rules = {
+  fixed: "Фиксированное правило",
+  risk: "Контроль риска",
+  ucb: "LinUCB",
+  thompson: "Thompson Sampling",
+};
+const routes = {
+  reserve: "Резерв",
+  dynamic: "Ridge · размер",
+  geometry: "Геометрия",
+  trend: "Тренд",
+  pair: "Пара",
+  lp: "Uniswap LP",
+  basis: "Базис",
+  lending: "Кредитование",
+};
+function signal(x) {
+  return x.ridge === null ? "Нет данных" : x.ridge > 0 ? "Вход" : "Резерв";
+}
+function agentDetail(i) {
+  const d = data.defi.decisions[i];
+  let html =
+    "<p>Ridge · " +
+    signal(d) +
+    (d.ridge === null ? "" : " · оценка " + fmt(d.ridge)) +
+    "</p>";
+  html +=
+    '<p class="gray">Фабрика v4 · базовая симуляция. Итог сверх ориентира DGS3MO в USDC. Оценки сопоставимы только внутри каждого алгоритма.</p>';
+  for (const [k, name] of Object.entries(rules)) {
+    const [route, score, excess] = d.actions[k];
+    html +=
+      kv(name, impact(excess, false)) +
+      '<p class="gray">' +
+      routes[route] +
+      " · оценка " +
+      fmt(score) +
+      "</p>";
+  }
+  modal(d.day + " · 23:00 UTC", html);
 }
 function table() {
   const c = current(),
@@ -309,6 +351,20 @@ function table() {
         cells.push(s.matched ? impact(s.matched[mode].net, false) : "—");
       return tr(cells, i);
     });
+  } else if (tab === "agents") {
+    caption =
+      "Исходная фабрика · 89 решений, базовый сценарий, независимо от настроек выше. Нажмите на дату для разбора вкладов.";
+    header = ["Дата UTC", "Ridge", ...Object.values(rules)];
+    rows = data.defi.decisions.map((x, i) =>
+      tr(
+        [
+          x.day,
+          signal(x),
+          ...Object.keys(rules).map((k) => routes[x.actions[k][0]]),
+        ],
+        i,
+      ),
+    );
   } else if (tab === "events") {
     caption =
       "Нажмите на строку для расчёта · " +
@@ -515,7 +571,8 @@ $("plot").onpointerleave = () => {
 $("body").onclick = (e) => {
   const tr = e.target.closest("tr[data-id]");
   if (!tr) return;
-  if (tab === "events") detail(+tr.dataset.id);
+  if (tab === "agents") agentDetail(+tr.dataset.id);
+  else if (tab === "events") detail(+tr.dataset.id);
   else {
     index = +tr.dataset.id;
     show();
