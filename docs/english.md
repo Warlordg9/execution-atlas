@@ -24,6 +24,17 @@ The first command creates an HTML report and JSON in a new folder. The second ru
 - The same signed accounting kernel handles both simulations and external orders. Positive shortfall indicates cost. A partial fill contributes only its executed quantity. An order with no fills stays in the exceptions list.
 - The published sample includes one SBER session from 2014 and 18 months of ETH history from 2025–26. These are separate studies. They cannot establish future profitability. The Uniswap scenario uses hourly proxy prices and assumed gas. It is not a historical executable quote.
 
+## Private deployment and acceptance
+
+Version 0.2 adds a batch workflow and a separate, authenticated single-tenant service. Run the following commands in the extracted ZIP. The first run writes a report and a manifest. The second reconstructs and byte-compares every output. Exit code 3 indicates discrepancies requiring analyst review. Code 2 indicates invalid data or a failed check.
+
+```bash
+python3 -m atlas pilot --input examples/pilot/day-1 --out runs/day-1
+python3 -m atlas check-run --input examples/pilot/day-1 --out runs/day-1
+```
+
+Open demo/review.html to inspect a fee discrepancy. The two bundled sessions are synthetic. For deployment, see the [operations guide](operations.md), [Compose service](../deploy/compose.yaml) and [synthetic qualification results](qualification.json). The local browser service is intended for an individual workstation only.
+
 ## First pilot
 
 The initial buyer is a trading team whose analysts manually reconcile broker statements with strategy logs. Scope one desk, one statement format, two sessions and a reproducible explanation of five cases, including partial and missing fills. Measure preparation time and reconcile the control totals before proposing a recurring service. No paying customers or measured time savings are claimed.

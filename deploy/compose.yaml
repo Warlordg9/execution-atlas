@@ -1,0 +1,35 @@
+services:
+  gateway:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: execution-atlas:0.2.0
+    command: ["python", "-m", "atlas.gateway", "--host", "0.0.0.0", "--token-file", "/run/secrets/atlas_token"]
+    user: "${ATLAS_UID:-10001}:${ATLAS_GID:-10001}"
+    ports:
+      - "127.0.0.1:8092:8092"
+    read_only: true
+    init: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=128m,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 64
+    mem_limit: 768m
+    cpus: 2
+    secrets: [atlas_token]
+    restart: "on-failure:3"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8092/readyz', timeout=3).close()"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 8s
+secrets:
+  atlas_token:
+    file: "${ATLAS_TOKEN_FILE:?Provide a local read-only token file}"

@@ -89,6 +89,73 @@ const assert = require("node:assert/strict");
     await p.selectOption("#variant", "1");
     assert.match(await text("#metrics"), /2,62/);
     await p.click("#reset");
+    for (const mismatch of [false, true]) {
+      await p.click("#upload");
+      const source = "examples/pilot/day-2/";
+      for (const field of ["orders", "fills", "mapping", "control"]) {
+        const name = field + (field === "mapping" ? ".json" : ".csv");
+        const file = source + name;
+        await p.setInputFiles(
+          "#" + field,
+          mismatch && field === "control"
+            ? {
+                name,
+                mimeType: "text/csv",
+                buffer: Buffer.from(
+                  fs.readFileSync(file, "utf8").replace("-0.9", "-0.7"),
+                ),
+              }
+            : file,
+        );
+      }
+      await p.click("#run");
+      await p.waitForSelector("#modal", { state: "hidden" });
+      assert.match(await text("#evidence"), mismatch ? /REVIEW/ : /PASS/);
+      assert.match(await text("#metrics"), /2,30/);
+      if (mismatch) {
+        await p.click("#explain");
+        assert.match(await text("#diff"), /A01/);
+        assert.match(await text("#diff"), /Всего RUB/);
+        await p.click("#close");
+      }
+      await p.setViewportSize({ width: 1440, height: 1010 });
+      await p.screenshot({
+        path: "runs/browser/" + (mismatch ? "review" : "pilot") + ".png",
+        fullPage: true,
+      });
+      await p.click("#double");
+      assert.match(await text("#verdict"), /вне контрольной/);
+      await p.click("#reset");
+      assert.equal(await p.locator("#audit").isVisible(), false);
+    }
+    await p.goto(pathToFileURL("runs/app/demo/review.html").href);
+    assert.match(await text("#title"), /Учебная сверка/);
+    assert.match(await text("#period"), /3 заявки/);
+    assert.match(await text("#verdict"), /расхождений 4/);
+    await p.click("#explain");
+    assert.equal(await p.locator("#diff tr").count(), 4);
+    await p.click("#close");
+    await p.goto(pathToFileURL("runs/app/docs/Pilot.html").href);
+    const setRun = async (id, day) => {
+      await p.setInputFiles(id, "runs/day-" + day + "/manifest.json");
+      await p.waitForFunction(
+        ([selector]) =>
+          document.querySelector(selector).textContent.includes("PASS"),
+        [id === "#first" ? "#result1" : "#result2"],
+      );
+    };
+    await setRun("#first", 1);
+    await setRun("#second", 2);
+    assert.match(await text("#why"), /Учебные/);
+    await p.fill("#manual", "40");
+    await p.fill("#atlas", "12");
+    assert.match(await text("#speed"), /цель выполнена/);
+    await p.screenshot({ path: "runs/browser/acceptance.png", fullPage: true });
+    const act = await p.pdf({ printBackground: true, preferCSSPageSize: true });
+    assert.equal(
+      (act.toString("latin1").match(/\/Type\s*\/Page\b/g) || []).length,
+      1,
+    );
     assert.deepEqual(network, []);
     assert.deepEqual(errors, []);
   } finally {

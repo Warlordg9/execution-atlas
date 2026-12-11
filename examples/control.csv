@@ -1,0 +1,7 @@
+order_id,currency,status,filled,fill_count,turnover,fee,cost
+M01,RUB,FULL,100,2,30008.8,3,11.8
+M02,RUB,FULL,100,1,30091,3,12
+M03,RUB,PARTIAL,50,1,14990,1.5,-8.5
+M04,RUB,UNFILLED,0,0,0,0,0
+E01,USDC,FULL,0.2,1,400.42,1.2,1.62
+E02,USDC,FULL,0.2,1,399.3,1.1,1

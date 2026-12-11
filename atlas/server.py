@@ -1,11 +1,10 @@
 """Loopback-only analysis, same origin. Handles no credentials, routes no orders."""
 
-import csv
-import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import BoundedSemaphore
 
+from .api import BODY_LIMIT, ROUTES, process
 from .report import demo, encode, html
-from .statement import LIMIT, reconcile
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -43,40 +42,55 @@ class Handler(BaseHTTPRequestHandler):
         self.send(404, {"error": "not found"})
 
     def do_POST(self):
-        if self.path != "/v1/reconcile":
+        if self.path not in ROUTES:
             return self.send(404, {"error": "not found"})
         if (
             not self.valid_host()
-            or self.headers.get("Origin")
-            not in (None, "http://" + self.headers["Host"])
-            or self.headers.get("Transfer-Encoding")
+            or self.headers.get_all("Origin", [])
+            not in ([], ["http://" + self.headers["Host"]])
+            or "Transfer-Encoding" in self.headers
         ):
             return self.send(403, {"error": "origin blocked"})
-        if self.headers.get_content_type() != "application/json":
+        if (
+            len(self.headers.get_all("Content-Type", [])) != 1
+            or self.headers.get_content_type() != "application/json"
+        ):
             return self.send(415, {"error": "expected application/json"})
+        lengths = self.headers.get_all("Content-Length", [])
+        if len(lengths) != 1 or not lengths[0].isdecimal() or len(lengths[0]) > 9:
+            return self.send(400, {"error": "expected size"})
+        size = int(lengths[0])
+        if not 0 < size <= BODY_LIMIT:
+            return self.send(413, {"error": "file too large"})
+        raw = self.rfile.read(size)
+        if len(raw) != size:
+            return self.send(400, {"error": "truncated request"})
+        self.send(*process(self.path, raw))
+
+
+class LocalServer(ThreadingHTTPServer):
+    def __init__(self, *args):
+        self.capacity = BoundedSemaphore(6)
+        super().__init__(*args)
+
+    def process_request(self, request, address):
+        if not self.capacity.acquire(blocking=False):
+            self.shutdown_request(request)
+            return
         try:
-            if len(self.headers.get_all("Content-Length", [])) != 1:
-                return self.send(400, {"error": "expected size"})
-            size = int(self.headers["Content-Length"])
-            if not 0 < size <= 4 * LIMIT:
-                return self.send(413, {"error": "file too large"})
-            raw = self.rfile.read(size)
-            if len(raw) != size:
-                raise ValueError("truncated request")
-            files = json.loads(raw)
-            if (
-                not isinstance(files, dict)
-                or set(files) != {"orders", "fills"}
-                or not all(isinstance(s, str) for s in files.values())
-            ):
-                raise ValueError("expected orders and fills CSV strings")
-            report = reconcile(files["orders"].encode(), files["fills"].encode())
-        except (ValueError, csv.Error, RecursionError) as err:
-            return self.send(422, {"error": str(err)[:180]})
-        self.send(200, report)
+            super().process_request(request, address)
+        except Exception:
+            self.capacity.release()
+            raise
+
+    def process_request_thread(self, request, address):
+        try:
+            super().process_request_thread(request, address)
+        finally:
+            self.capacity.release()
 
 
 def server(port):
-    http = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    http = LocalServer(("127.0.0.1", port), Handler)
     http.page = html(demo(), True)
     return http

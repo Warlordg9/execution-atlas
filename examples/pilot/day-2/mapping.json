@@ -1,0 +1,15 @@
+{
+  "delimiter": ";",
+  "decimal": ",",
+  "orders": {
+    "order_id": "Заявка", "symbol": "Инструмент", "currency": "Валюта",
+    "side": "Направление", "quantity": "Штук", "decision_utc": "Решение",
+    "arrival_utc": "Приём", "decision_mid": "Ориентир",
+    "arrival_bid": "Спрос", "arrival_ask": "Предложение"
+  },
+  "fills": {
+    "fill_id": "Сделка", "order_id": "Заявка", "fill_utc": "Время",
+    "quantity": "Штук", "price": "Цена", "fee": "Комиссия"
+  },
+  "side": {"Покупка": "BUY", "Продажа": "SELL"}
+}

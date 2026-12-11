@@ -12,6 +12,10 @@
 <main class="wrap">
 <div class="row heading"><div><div class="tag" id="type"></div><h1 id="title"></h1><p id="period" class="gray"></p></div>
 <div class="filters"><select id="variant" aria-label="Сценарий"></select><div class="switch"><button id="base">База</button><button id="double">Расходы ×2</button></div></div></div>
+<div class="audit" id="audit" role="status" hidden>
+<div><b id="verdict"></b><div id="evidence"></div></div>
+<button id="explain" hidden>Разобрать расхождения →</button>
+</div>
 <div class="row warning" id="note"></div>
 <div class="cards" id="metrics"></div>
 <div class="layout"><section><div class="row"><h2 id="chartTitle"></h2><span class="unit currency"></span></div>
@@ -26,7 +30,7 @@
 <div class="export"><button id="json">↓ JSON</button><button id="print">Печать / PDF</button></div></div>
 <section class="table"><div id="caption"></div><div class="scroll"><table><thead id="head"></thead><tbody id="body"></tbody></table></div></section>
 <p id="source"></p>
-<footer class="row"><span>EXECUTION ATLAS &nbsp; / &nbsp; 0.1</span><button id="reset" hidden>Вернуть демонстрацию</button><a href="https://github.com/Warlordg9/execution-atlas" target="_blank" rel="noreferrer">Код и воспроизведение ↗</a></footer>
+<footer class="row"><span>EXECUTION ATLAS &nbsp; / &nbsp; 0.2</span><button id="reset" hidden>Вернуть демонстрацию</button><a href="https://github.com/Warlordg9/execution-atlas" target="_blank" rel="noreferrer">Код и воспроизведение ↗</a></footer>
 </main>
 <dialog id="modal"><div class="row"><h2 id="topic"></h2><button id="close" aria-label="Закрыть">×</button></div><div id="content"></div></dialog>
 <script>const initial=/*REPORT*/null;const local=/*LOCAL*/false;</script>

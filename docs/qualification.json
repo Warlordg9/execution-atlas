@@ -1,0 +1,32 @@
+{
+  "python": "3.12.16",
+  "os": "Darwin",
+  "architecture": "arm64",
+  "version": "0.2.0",
+  "source": "synthetic",
+  "batch": {
+    "runs": 3,
+    "orders": 5000,
+    "fills": 5000,
+    "median_ms": 121.14,
+    "restore_and_check_ms": 115.51,
+    "tamper_detected": true,
+    "source_sha256": "30930951de4a1b193f215d8872d763f882b9f1d22d918d882e5e9f5b920503f9"
+  },
+  "http": {
+    "requests": 500,
+    "concurrency": 4,
+    "orders_per_request": 4,
+    "median_ms": 1.64,
+    "p95_ms": 2.16,
+    "max_ms": 4.1,
+    "requests_per_second": 2335.26,
+    "single_5000_ms": 106.82,
+    "expected_rejections": [
+      401,
+      409,
+      422
+    ],
+    "sensitive_log_check": true
+  }
+}
