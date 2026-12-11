@@ -89,6 +89,45 @@ const assert = require("node:assert/strict");
     await p.selectOption("#variant", "1");
     assert.match(await text("#metrics"), /2,62/);
     await p.click("#reset");
+    for (const mismatch of [false, true]) {
+      await p.click("#upload");
+      const source = "examples/pilot/day-2/";
+      for (const field of ["orders", "fills", "mapping", "control"]) {
+        const name = field + (field === "mapping" ? ".json" : ".csv");
+        const file = source + name;
+        await p.setInputFiles(
+          "#" + field,
+          mismatch && field === "control"
+            ? {
+                name,
+                mimeType: "text/csv",
+                buffer: Buffer.from(
+                  fs.readFileSync(file, "utf8").replace("-0.9", "-0.7"),
+                ),
+              }
+            : file,
+        );
+      }
+      await p.click("#run");
+      await p.waitForSelector("#modal", { state: "hidden" });
+      assert.match(await text("#evidence"), mismatch ? /REVIEW/ : /PASS/);
+      assert.match(await text("#metrics"), /2,30/);
+      if (mismatch) {
+        await p.click("#explain");
+        assert.match(await text("#diff"), /A01/);
+        assert.match(await text("#diff"), /Всего RUB/);
+        await p.click("#close");
+      }
+      await p.setViewportSize({ width: 1440, height: 1010 });
+      await p.screenshot({
+        path: "runs/browser/" + (mismatch ? "review" : "pilot") + ".png",
+        fullPage: true,
+      });
+      await p.click("#double");
+      assert.match(await text("#verdict"), /вне контрольной/);
+      await p.click("#reset");
+      assert.equal(await p.locator("#audit").isVisible(), false);
+    }
     assert.deepEqual(network, []);
     assert.deepEqual(errors, []);
   } finally {

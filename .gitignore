@@ -8,3 +8,16 @@ __pycache__/
 *.pyc
 node_modules/
 .DS_Store
+*.token
+*.pem
+*.key
+**/manifest.json
+**/observed.csv
+**/differences.csv
+**/report.json
+**/orders.csv
+**/fills.csv
+**/control.csv
+**/mapping.json
+!examples/**/*.csv
+!examples/**/mapping.json

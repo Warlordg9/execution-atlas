@@ -623,3 +623,39 @@ code {
     padding: 10px 12px;
   }
 }
+.audit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 13px 17px;
+  margin-bottom: 12px;
+  border-radius: 9px;
+  border-left: 4px solid;
+  font-size: 14px;
+}
+.audit.neutral {
+  background: #e4edf5;
+  color: #2d4d69;
+}
+.audit.review {
+  background: #ffebe5;
+  color: #972d21;
+}
+.audit.passed {
+  background: #dcf4ea;
+  color: #005d50;
+}
+#evidence {
+  font-size: 13px;
+  margin-top: 3px;
+}
+#diff td {
+  padding: 9px;
+  white-space: nowrap;
+}
+#content .scroll {
+  max-height: 45vh;
+  overflow: auto;
+}

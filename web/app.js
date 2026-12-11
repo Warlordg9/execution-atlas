@@ -95,7 +95,68 @@ function detail(i) {
     " · До округления</p>";
   modal(x.label + " / " + x.id, str);
 }
+function acceptance() {
+  const panel = $("audit"),
+    gate = data.acceptance;
+  panel.hidden = data.source !== "statement";
+  if (panel.hidden) return;
+  const stress = mode === "stress",
+    review = gate?.verdict === "REVIEW";
+  panel.className =
+    "audit " + (!gate || stress ? "neutral" : review ? "review" : "passed");
+  $("explain").hidden = !review;
+  $("verdict").textContent = stress
+    ? "Сценарий ×2 · вне контрольной сверки"
+    : !gate
+      ? "Без независимой контрольной таблицы"
+      : review
+        ? "Нужна проверка · расхождений " + gate.differences.length
+        : "Проверка пройдена · все валюты";
+  $("evidence").textContent = gate
+    ? "База · " +
+      gate.verdict +
+      " · заявок " +
+      gate.order_count +
+      " · сделок " +
+      gate.fill_count +
+      " · допуск 0,01 · расчёт " +
+      gate.run_id.slice(0, 12)
+    : "Загрузите control.csv, чтобы сравнить каждую заявку и итоги по валютам.";
+  $("explain").onclick = () => {
+    modal(
+      "Расхождения в базовом расчёте",
+      '<p>Заявки и суммы по валютам проверяются отдельно. Полный список доступен в JSON.</p><div class="scroll"><table><thead><tr><th>Объект</th><th>Поле</th><th>Контроль</th><th>Расчёт</th></tr></thead><tbody id="diff"></tbody></table></div>',
+    );
+    const names = {
+      fee: "Комиссия",
+      cost: "Затраты",
+      turnover: "Оборот",
+      filled: "Объём",
+      fill_count: "Сделок",
+      orders: "Заявок",
+      currency: "Валюта",
+      status: "Статус",
+      present: "Наличие (1 = да)",
+    };
+    for (const [scope, id, field, expected, actual] of gate.differences.slice(
+      0,
+      200,
+    )) {
+      const row = $("diff").insertRow();
+      for (const value of [
+        (scope === "order" ? "Заявка " : "Всего ") + id,
+        names[field] || field,
+        expected,
+        actual,
+      ])
+        row.insertCell().textContent = value;
+    }
+    if (gate.differences.length > 200)
+      $("content").querySelector("p").textContent += " Показаны первые 200.";
+  };
+}
 function show() {
+  acceptance();
   const g = data.groups[group],
     c = current(),
     v = c[mode],
@@ -607,6 +668,7 @@ $("print").onclick = () => {
   window.print();
 };
 $("reset").onclick = () => {
+  $("content").replaceChildren();
   data = initial;
   reset();
 };
@@ -620,35 +682,48 @@ $("upload").onclick = () => {
   }
   modal(
     "Сверка заявок и исполнений",
-    '<p>Файлы обрабатывает локальный процесс на вашем компьютере. До 1 МиБ и 5 000 строк на файл. Примеры находятся в папке examples.</p><label>Заявки · orders.csv<input id="orders" type="file" accept=".csv"></label><label>Сделки · fills.csv<input id="fills" type="file" accept=".csv"></label><button class="primary" id="run">Рассчитать</button><p id="error" class="neg" role="alert"></p>',
+    '<p>Файлы обрабатывает локальный процесс на вашем компьютере. До 1 МиБ и 5 000 строк на файл. Примеры находятся в папке examples.</p><label>Заявки · orders.csv<input id="orders" type="file" accept=".csv"></label><label>Сделки · fills.csv<input id="fills" type="file" accept=".csv"></label><label>Контроль · control.csv <small>по желанию</small><input id="control" type="file" accept=".csv"></label><label>Карта столбцов · mapping.json <small>для нестандартных выгрузок</small><input id="mapping" type="file" accept=".json"></label><button class="primary" id="run">Рассчитать</button><p id="error" class="neg" role="alert"></p>',
   );
   $("run").onclick = async (e) => {
     const target = e.target;
     target.disabled = true;
     try {
       const files = {};
-      for (const k of ["orders", "fills"]) {
-        const f = $(k).files[0];
-        if (!f || f.size > 1048576)
-          throw Error("Проверьте оба файла и их размеры");
+      const selected = ["orders", "fills", "control", "mapping"].map((k) => [
+        k,
+        $(k).files[0],
+      ]);
+      for (const [k, f] of selected) {
+        if (!f && ["mapping", "control"].includes(k)) continue;
+        if (!f?.size) throw Error("Выберите непустые файлы");
+        if (f.size > (k === "mapping" ? 16384 : 1048576))
+          throw Error(
+            "Превышен размер файла. Для карты допустимо 16 КиБ, для CSV 1 МиБ.",
+          );
         files[k] = new TextDecoder("utf-8", {
           fatal: true,
           ignoreBOM: true,
         }).decode(await f.arrayBuffer());
       }
-      const reply = await fetch("/v1/reconcile", {
+      const reply = await fetch(files.control ? "/v1/pilot" : "/v1/reconcile", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(files),
       });
       const d = await reply.json();
-      if (!reply.ok) throw Error(d.error);
+      if (
+        !reply.ok &&
+        !(reply.status === 409 && d.acceptance?.verdict === "REVIEW")
+      )
+        throw Error(d.error);
       if (target !== $("run") || !$("modal").open) return;
       data = d;
+      $("content").replaceChildren();
       $("modal").close();
       reset();
     } catch (err) {
-      if ($("error")) $("error").textContent = err.message;
+      if (target === $("run") && $("error"))
+        $("error").textContent = err.message;
     } finally {
       target.disabled = false;
     }

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(execution_atlas VERSION 0.1.0 LANGUAGES CXX)
+project(execution_atlas VERSION 0.2.0 LANGUAGES CXX)
 include(FetchContent)
 set(OLV_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(OLV_BUILD_BENCH OFF CACHE BOOL "" FORCE)

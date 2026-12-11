@@ -78,14 +78,19 @@ def html(data, server=False):
 
 
 def save(data, out):
-    content = html(data)
-    out.mkdir(parents=True, exist_ok=False)
-    (out / "report.json").write_bytes(encode(data).encode())
-    (out / "index.html").write_bytes(content)
+    from .batch import publish as store
+
+    store(out, {"report.json": encode(data).encode(), "index.html": html(data)})
 
 
 def files():
     paths = [
+        "examples/control.csv",
+        *[
+            f"examples/pilot/day-{i}/{name}"
+            for i in (1, 2)
+            for name in ("orders.csv", "fills.csv", "control.csv", "mapping.json")
+        ],
         "examples/orders.csv",
         "examples/fills.csv",
         "examples/replay.json",
@@ -98,6 +103,10 @@ def files():
             for f in (
                 "__init__",
                 "__main__",
+                "api",
+                "batch",
+                "imports",
+                "pilot",
                 "costs",
                 "defi",
                 "market",

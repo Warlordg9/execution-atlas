@@ -3,8 +3,10 @@
 import argparse
 import csv
 import json
+import sys
 from pathlib import Path
 
+from .batch import run
 from .market import sha
 from .report import demo, publish, read, save, study, verify
 from .server import server
@@ -14,6 +16,10 @@ from .statement import attach_book, reconcile
 def main():
     parser = argparse.ArgumentParser(prog="python3 -m atlas")
     cmd = parser.add_subparsers(dest="action", required=True)
+    for name in ("pilot", "check-run"):
+        c = cmd.add_parser(name)
+        c.add_argument("--input", type=Path, required=True)
+        c.add_argument("--out", type=Path, required=True)
     for name in ("verify", "pack"):
         cmd.add_parser(name)
     cmd.add_parser("serve").add_argument("--port", type=int, default=8091)
@@ -32,6 +38,22 @@ def main():
             c.add_argument("--utc-offset", type=int, required=True)
     a = parser.parse_args()
     try:
+        if a.action in ("pilot", "check-run"):
+            try:
+                result = run(a.input, a.out, verify=a.action == "check-run")
+            except (ValueError, OSError, csv.Error, OverflowError) as err:
+                reason = (
+                    type(err).__name__
+                    if isinstance(err, (OSError, UnicodeError, csv.Error))
+                    else str(err)
+                )
+                print(
+                    json.dumps({"verdict": "ERROR", "reason": reason[:160]}),
+                    file=sys.stderr,
+                )
+                return 2
+            print(json.dumps(result, sort_keys=True))
+            return 0 if result["verdict"] == "PASS" else 3
         if a.action == "serve":
             with server(a.port) as http:
                 print(f"http://127.0.0.1:{http.server_port}", flush=True)
@@ -68,4 +90,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
