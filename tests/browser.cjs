@@ -128,6 +128,27 @@ const assert = require("node:assert/strict");
       await p.click("#reset");
       assert.equal(await p.locator("#audit").isVisible(), false);
     }
+    await p.goto(pathToFileURL("runs/app/docs/Pilot.html").href);
+    const setRun = async (id, day) => {
+      await p.setInputFiles(id, "runs/day-" + day + "/manifest.json");
+      await p.waitForFunction(
+        ([selector]) =>
+          document.querySelector(selector).textContent.includes("PASS"),
+        [id === "#first" ? "#result1" : "#result2"],
+      );
+    };
+    await setRun("#first", 1);
+    await setRun("#second", 2);
+    assert.match(await text("#why"), /Учебные/);
+    await p.fill("#manual", "40");
+    await p.fill("#atlas", "12");
+    assert.match(await text("#speed"), /цель выполнена/);
+    await p.screenshot({ path: "runs/browser/acceptance.png", fullPage: true });
+    const act = await p.pdf({ printBackground: true, preferCSSPageSize: true });
+    assert.equal(
+      (act.toString("latin1").match(/\/Type\s*\/Page\b/g) || []).length,
+      1,
+    );
     assert.deepEqual(network, []);
     assert.deepEqual(errors, []);
   } finally {

@@ -98,6 +98,10 @@ def files():
         "web/style.css",
         "web/app.js",
         "START.txt",
+        "docs/Pilot.html",
+        "docs/acceptance.md",
+        "docs/runbook.md",
+        "docs/pilot.md",
         *[
             f"atlas/{f}.py"
             for f in (
@@ -118,6 +122,26 @@ def files():
     ]
     f = {key: (ROOT / key).read_bytes() for key in paths}
     f["Execution_Atlas.html"] = html(demo())
+    from .batch import artifacts, load, manifest
+    from .pilot import evaluate
+
+    for day in ("day-1", "day-2"):
+        sample = load(ROOT / "examples" / "pilot" / day)
+        report = evaluate(**sample)
+        results = artifacts(report)
+        if report["acceptance"]["verdict"] != "PASS":
+            raise ValueError("pilot sample failed")
+        receipt = manifest(report, results)
+        results["manifest.json"] = (
+            json.dumps(receipt, sort_keys=True, indent=2) + "\n"
+        ).encode()
+        for name, raw in results.items():
+            f[f"demo/{day}/{name}"] = raw
+    sample["fills"] = sample["fills"].replace(b"1,5\n", b"1,7\n")
+    review = evaluate(**sample)
+    if len(review["acceptance"]["differences"]) != 4:
+        raise ValueError("demonstration must include four mismatches")
+    f["demo/review.html"] = html(review)
     f["SHA256SUMS"] = "".join(
         hashlib.sha256(data).hexdigest() + "  " + name + "\n"
         for name, data in f.items()

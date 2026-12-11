@@ -20,6 +20,8 @@ def main():
         c = cmd.add_parser(name)
         c.add_argument("--input", type=Path, required=True)
         c.add_argument("--out", type=Path, required=True)
+        if name == "check-run":
+            c.add_argument("--manifest-sha256")
     for name in ("verify", "pack"):
         cmd.add_parser(name)
     cmd.add_parser("serve").add_argument("--port", type=int, default=8091)
@@ -40,7 +42,12 @@ def main():
     try:
         if a.action in ("pilot", "check-run"):
             try:
-                result = run(a.input, a.out, verify=a.action == "check-run")
+                result = run(
+                    a.input,
+                    a.out,
+                    verify=a.action == "check-run",
+                    expected_hash=getattr(a, "manifest_sha256", None),
+                )
             except (ValueError, OSError, csv.Error, OverflowError) as err:
                 reason = (
                     type(err).__name__

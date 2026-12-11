@@ -97,7 +97,8 @@ class Pilot(unittest.TestCase):
         with tempfile.TemporaryDirectory() as name:
             folder = Path(name) / "out"
             a = run(ONE, folder)
-            self.assertEqual(a, run(ONE, folder, True))
+            self.assertEqual(a, run(ONE, folder, True, a["manifest_sha256"]))
+            self.assertRaises(ValueError, run, ONE, folder, True, "0" * 64)
             with self.assertRaises(FileExistsError):
                 run(TWO, folder)
             self.assertRaises(ValueError, run, TWO, folder, True)

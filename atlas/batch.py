@@ -92,11 +92,13 @@ def validate_file(path, expected):
         raise ValueError(f"replay mismatch: {path.name}")
 
 
-def run(source: Path, folder: Path, verify=False):
+def run(source: Path, folder: Path, verify=False, expected_hash=None):
     report = evaluate(**load(source))
     files = artifacts(report)
     receipt = manifest(report, files)
     marker = (json.dumps(receipt, sort_keys=True, indent=2) + "\n").encode()
+    if expected_hash is not None and digest(marker) != expected_hash:
+        raise ValueError("manifest hash differs from retained receipt")
     files[MARKER] = marker
     if not verify:
         publish(folder, files)
