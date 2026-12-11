@@ -50,7 +50,9 @@ def utc(x):
     ):
         raise ValueError("expected UTC timestamp ending in Z")
     try:
-        return datetime.fromisoformat(x[:-1] + "+00:00")
+        # Python 3.9/3.10 accept only 3 or 6 fractional digits in fromisoformat.
+        base, _, fraction = x[:-1].partition(".")
+        return datetime.fromisoformat(base + "." + fraction.ljust(6, "0") + "+00:00")
     except ValueError:
         raise ValueError("invalid calendar or time") from None
 

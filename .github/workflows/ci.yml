@@ -55,6 +55,7 @@ jobs:
       - run: npm install --ignore-scripts --no-save --no-audit --no-fund playwright@1.56.1
       - run: npx playwright install chromium --only-shell
       - run: |
+          mkdir -p runs
           unzip -q docs/Execution_Atlas.zip -d runs/app
           (cd runs/app && exec python3 -m atlas serve) &
           pid=$!
