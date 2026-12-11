@@ -1,0 +1,24 @@
+Execution Atlas     /     0.1     /     локальный анализ исполнения
+
+Откройте Execution_Atlas.html в браузере. Для просмотра не нужны сеть и установка.
+MOEX и DeFi показывают независимые исторические эксперименты. «Заявки» содержит
+искусственный пример сверки. График и таблица доступны без торгового счёта.
+
+Для анализа двух своих CSV нужен Python 3.9 или новее. Из папки архива выполните
+python3 -m atlas serve
+
+Затем откройте http://127.0.0.1:8091 и нажмите «Сверить CSV».
+В качестве образца используйте examples/orders.csv и examples/fills.csv.
+Данные обрабатываются на вашем компьютере. Остановить сервис можно через Ctrl+C.
+
+Тот же расчёт из терминала с сохранением отчёта в новую папку
+python3 -m atlas audit --orders examples/orders.csv --fills examples/fills.csv --out my-report
+
+Проверка содержимого архива на macOS
+shasum -a 256 -c SHA256SUMS
+
+Код, условия эксперимента и сборка C++20
+https://github.com/Warlordg9/execution-atlas
+
+Extract all files before opening Execution_Atlas.html. The two market studies
+are simulations. All example orders are synthetic. No orders are transmitted.

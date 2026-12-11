@@ -1,0 +1,95 @@
+const { chromium } = require("playwright"),
+  fs = require("node:fs");
+const { pathToFileURL } = require("node:url");
+const assert = require("node:assert/strict");
+(async () => {
+  const browser = await chromium.launch();
+  try {
+    const p = await browser.newPage({
+      viewport: { width: 1440, height: 1010 },
+      locale: "ru-RU",
+    });
+    p.setDefaultTimeout(5000);
+    const errors = [],
+      network = [];
+    p.on("pageerror", (e) => errors.push(String(e)));
+    p.on("request", (req) => {
+      if (
+        /^http/.test(req.url()) &&
+        !req.url().startsWith("http://127.0.0.1:8091/")
+      )
+        network.push(req.url());
+    });
+    fs.mkdirSync("runs/browser", { recursive: true });
+    const text = async (id) => p.locator(id).innerText();
+    await p.goto(pathToFileURL("runs/app/Execution_Atlas.html").href);
+    assert.match(await text("#metrics"), /72,22/);
+    await p.screenshot({ path: "runs/browser/overview.png", fullPage: true });
+    const pdf = await p.pdf({
+      path: "runs/browser/report.pdf",
+      printBackground: true,
+      preferCSSPageSize: true,
+    });
+    assert.equal(
+      (pdf.toString("latin1").match(/\/Type\s*\/Page\b/g) || []).length,
+      1,
+    );
+    await p.click("#review");
+    assert.match(await text("#body"), /устарел/);
+    await p.click("[data-group='1']");
+    assert.match(await text("#metrics"), /259,72/);
+    await p.click("#double");
+    assert.match(await text("#metrics"), /240,62/);
+    await p.selectOption("#variant", "2");
+    assert.match(await text("#metrics"), /−49,87/);
+    await p.click("#inspect");
+    assert.match(await text("#content"), /Ridge/);
+    await p.click("#close");
+    await p.click("[data-group='2']");
+    assert.match(await text("#metrics"), /15,30/);
+    await p.click("[data-tab=events]");
+    await p.click("#body tr:first-child button");
+    assert.match(await text("#content"), /F02/);
+    await p.click("#close");
+    await p.click("[data-group='0']");
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.screenshot({ path: "runs/browser/mobile.png", fullPage: true });
+    for (const i of [0, 1, 2]) {
+      await p.click('[data-group="' + i + '"]');
+      const count = await p.locator("#variant option").count();
+      for (let j = 0; j < count; j++) {
+        await p.selectOption("#variant", String(j));
+        for (const m of ["base", "double"]) {
+          await p.click("#" + m);
+          assert.ok(
+            await p.evaluate(
+              () => document.documentElement.scrollWidth <= innerWidth,
+            ),
+          );
+          assert.ok(!/NaN|undefined/.test(await text("main")));
+        }
+      }
+    }
+    await p.goto("http://127.0.0.1:8091/");
+    await p.click("#upload");
+    await p.setInputFiles("#orders", "examples/orders.csv");
+    await p.setInputFiles("#fills", "examples/orders.csv");
+    await p.click("#run");
+    await p.waitForSelector("#error:not(:empty)");
+    await p.setInputFiles("#fills", "examples/fills.csv");
+    await p.click("#run");
+    await p.waitForSelector("#modal", { state: "hidden" });
+    assert.match(await text("#title"), /Ваш журнал/);
+    assert.match(await text("#metrics"), /15,30/);
+    await p.selectOption("#variant", "1");
+    assert.match(await text("#metrics"), /2,62/);
+    await p.click("#reset");
+    assert.deepEqual(network, []);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+})().catch((err) => {
+  console.error(err);
+  process.exitCode = 1;
+});
